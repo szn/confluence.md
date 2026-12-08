@@ -11,7 +11,6 @@ import pytest
 # pylint: disable=missing-function-docstring
 
 DEFAULT_URL = "https://dirtyagile.atlassian.net/wiki/"
-DEFAULT_SPACE = "AD"
 CREDENTIAL_OPTIONS = (("--user", "CONFLUENCE_USER"), ("--token", "CONFLUENCE_TOKEN"))
 
 
@@ -26,9 +25,9 @@ def pytest_addoption(parser):
             default=os.environ.get("CONFLUENCE_URL", DEFAULT_URL),
             help="Atlassian instance URL (default: $CONFLUENCE_URL)")
     parser.addoption("--space", action="store",
-            default=os.environ.get("CONFLUENCE_TESTS_SPACE", DEFAULT_SPACE),
-            help="Space holding the test container page "
-                 "(default: $CONFLUENCE_TESTS_SPACE or AD)")
+            default=os.environ.get("CONFLUENCE_TESTS_SPACE") or None,
+            help="Space to provision the test container page in "
+                 "(default: $CONFLUENCE_TESTS_SPACE)")
     parser.addoption("--parent_id", action="store",
             default=os.environ.get("CONFLUENCE_TESTS_PARENT_ID"),
             help="Container page id; when unset, `Pytests` is found or created "

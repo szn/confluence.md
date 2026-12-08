@@ -26,6 +26,8 @@ jobs:
       env:
         CONFLUENCE_USER: ${{ secrets.CONFLUENCE_USER }}
         CONFLUENCE_TOKEN: ${{ secrets.CONFLUENCE_TOKEN }}
+        CONFLUENCE_TESTS_SPACE: ${{ vars.CONFLUENCE_TESTS_SPACE }}
+        CONFLUENCE_TESTS_PARENT_ID: ${{ vars.CONFLUENCE_TESTS_PARENT_ID }}
       run: pytest -vv
     - name: Install build
       run: python -m pip install build

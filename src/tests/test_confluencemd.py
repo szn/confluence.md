@@ -44,6 +44,9 @@ def container_id(url, user, token, parent_id, space):
     auth = requests.auth.HTTPBasicAuth(user, token)
     if parent_id:
         return parent_id
+    if not space:
+        pytest.skip("set CONFLUENCE_TESTS_SPACE (or CONFLUENCE_TESTS_PARENT_ID) to a space "
+                    "where the suite may create and delete pages")
 
     found = confluence_request(
         url, auth, "GET", "rest/api/content",

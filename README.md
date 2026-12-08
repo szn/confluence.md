@@ -130,15 +130,16 @@ page_id = conf_md.update_existing("page_id")
 
 The test suite is an integration suite: it creates and deletes real pages in a Confluence
 instance. All test pages live under a container page, and child pages of that container are
-deleted before each test. By default the suite finds (or creates) a page titled `Pytests` in
-the space given by `CONFLUENCE_TESTS_SPACE` (default `AD`); set `CONFLUENCE_TESTS_PARENT_ID`
-to use an existing page as the container instead. Configure with
+deleted before each test. Point `CONFLUENCE_TESTS_SPACE` at a scratch space where the suite
+may find (or create) a page titled `Pytests`, or set `CONFLUENCE_TESTS_PARENT_ID` to use an
+existing page as the container. Without either the suite is skipped. Configure with
 `CONFLUENCE_USER`, `CONFLUENCE_TOKEN`, `CONFLUENCE_URL`:
 
 ```sh
 $ python3 -m venv .venv
 $ .venv/bin/pip install -r requirements.txt     # installs the package + test extras
-$ CONFLUENCE_USER=you@example.com CONFLUENCE_TOKEN=9a8dsadsh .venv/bin/pytest -v
+$ CONFLUENCE_USER=you@example.com CONFLUENCE_TOKEN=9a8dsadsh \
+    CONFLUENCE_TESTS_SPACE=TEST .venv/bin/pytest -v
 ```
 
 The same values can be passed as `--user`, `--token`, `--url`, `--space` and `--parent_id`.
