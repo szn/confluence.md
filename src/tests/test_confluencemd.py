@@ -20,13 +20,19 @@ class TestConfluenceMD:
     auth = None
 
     def __confluence_request(self, method: str, endpoint: str):
+        url = parse.urljoin(self.url, endpoint)
         response = requests.request(
             method,
-            parse.urljoin(self.url, endpoint),
+            url,
             headers={ "Accept": "application/json" },
             auth=self.auth,
             timeout=10
         )
+        if not response.ok:
+            raise RuntimeError(
+                f"{method} {url} failed with HTTP {response.status_code}: "
+                f"{response.text[:500]}"
+            )
         if response.text:
             return response.json()
         return None
@@ -42,12 +48,10 @@ class TestConfluenceMD:
         return page['body']['storage']['value']
 
     @pytest.fixture(autouse=True)
-    def cleanup(self, url, user, token):
+    def cleanup(self, url, user, token, parent_id):
         self.url = url
         self.auth = requests.auth.HTTPBasicAuth(user, token)
-        # https://dirtyagile.atlassian.net/wiki/spaces/AD/pages/1115881473/Pytests
-        pytests_id = 1115881473
-        test_pages = self.__get_child_pages(pytests_id)
+        test_pages = self.__get_child_pages(parent_id)
         for page in test_pages['results']:
             if page['status'] == 'current':
                 self.__delete_page(page['id'])
@@ -61,7 +65,7 @@ class TestConfluenceMD:
                             url=url,
                             convert_jira=convert_jira)
 
-    def test_create_page(self, capsys, caplog, user, token, url):
+    def test_create_page(self, capsys, caplog, user, token, url, parent_id):
         md_file = "src/tests/test_basic.md"
         title = "Basic test"
         conf_md = TestConfluenceMD.init_confluencemd(user=user, token=token, url=url,
@@ -70,17 +74,17 @@ class TestConfluenceMD:
             conf_md.create_new("", title, None)
 
         with pytest.raises(AssertionError, match=r"Provide a title for a newly created page"):
-            conf_md.create_new("1115881473", "", None)
+            conf_md.create_new(parent_id, "", None)
 
         with pytest.raises(ApiError, match=r"There is no content with the given id.*"):
             conf_md.create_new("1", title, False)
 
-        page_id = conf_md.create_new("1115881473", title, False)
+        page_id = conf_md.create_new(parent_id, title, False)
         page_content = self.__get_page(page_id)
         assert title in page_content
 
         with pytest.raises(AssertionError, match=r"Page titled `Basic test` already exists.*"):
-            conf_md.create_new("1115881473", title, False)
+            conf_md.create_new(parent_id, title, False)
 
         captured = capsys.readouterr()
         assert captured.out == ""
@@ -91,18 +95,18 @@ class TestConfluenceMD:
         assert "New page created" in caplog.text
         assert f"{page_id}" in caplog.text
 
-    def test_create_page_metadata(self, user, token, url):
+    def test_create_page_metadata(self, user, token, url, parent_id):
         conf_md = TestConfluenceMD.init_confluencemd(user=user, token=token, url=url,
                                                      md_file="src/tests/test_metadata.md")
         with pytest.raises(AssertionError, match=r"Metadata pointing to an existing page id.*"):
-            conf_md.create_new("1115881473", "Basic test 2", False)
+            conf_md.create_new(parent_id, "Basic test 2", False)
 
-    def test_jira_links(self, capsys, caplog, user, token, url):
+    def test_jira_links(self, capsys, caplog, user, token, url, parent_id):
         title = "Jira test"
         conf_md = TestConfluenceMD.init_confluencemd(user=user, token=token, url=url,
                                                      md_file="src/tests/test_jira.md")
 
-        page_id = conf_md.create_new("1115881473", title, False)
+        page_id = conf_md.create_new(parent_id, title, False)
         page_content = self.__get_page(page_id)
         assert title in page_content
         assert '<p>[KEY-1]</p>' in page_content
@@ -117,27 +121,27 @@ class TestConfluenceMD:
         conf_md = TestConfluenceMD.init_confluencemd(user=user, token=token, url=url,
                                                      md_file="src/tests/test_jira.md",
                                                      convert_jira=True)
-        page_id = conf_md.create_new("1115881473", title, True)
+        page_id = conf_md.create_new(parent_id, title, True)
         page_content = self.__get_page(page_id)
         assert title in page_content
         assert '<p>[KEY-1]</p>' in page_content
         assert 'AD-120: Atlassian Bug Bounty programm [In Progress]' in page_content
 
 
-    def test_wrong_images(self, user, token, url):
+    def test_wrong_images(self, user, token, url, parent_id):
         conf_md = TestConfluenceMD.init_confluencemd(user=user, token=token, url=url,
                                                      md_file="src/tests/test_images.md")
 
         with pytest.raises(FileNotFoundError,
                            match=r"No such file or directory: 'src/tests/test_images.md'"):
-            conf_md.create_new("1115881473", "Images test", True)
+            conf_md.create_new(parent_id, "Images test", True)
 
-    def test_update_page(self, user, token, url):
+    def test_update_page(self, user, token, url, parent_id):
         title = "Basic test"
         conf_md = TestConfluenceMD.init_confluencemd(user=user, token=token, url=url,
                                                      md_file="src/tests/test_basic.md")
 
-        page_id = conf_md.create_new("1115881473", title, False)
+        page_id = conf_md.create_new(parent_id, title, False)
         page_content = self.__get_page(page_id)
         assert title in page_content
 

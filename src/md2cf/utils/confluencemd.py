@@ -5,7 +5,6 @@ import os
 import re
 from  urllib import parse
 from typing import List, Tuple
-import requests
 
 import atlassian
 
@@ -47,44 +46,20 @@ class ConfluenceMD(atlassian.Confluence):
             token=token,
         )
 
-        self.license = self.__init_jira(
-                url=self.jira_url,
-                username=username,
-                password=(password or token),
-                verify_ssl=verify_ssl,
-                token=token
-            )
+        self._jira_args = {
+            "username": username,
+            "password": (password or token),
+            "verify_ssl": verify_ssl,
+            "cloud": bool(token),
+            "token": token,
+        }
+        self.jira = None
         self.md_file = md_file
         self.add_meta = add_meta
         self.add_info_panel = add_info_panel
         self.add_label = add_label
         self.md_file_dir = os.path.dirname(md_file)
         self.convert_jira = convert_jira
-
-    def __init_jira(self,
-                    url: str,
-                    username: str,
-                    password: str,
-                    verify_ssl: bool,
-                    token: str) -> bool:
-        self.jira = atlassian.Jira(
-                url=url,
-                username=username,
-                password=(password or token),
-                verify_ssl=verify_ssl,
-                cloud=bool(token),
-                token=token
-            )
-        try:
-            uri = parse.urljoin(url, 'wiki/rest/atlassian-connect/1/addons/secure-markdown-for-confluence')
-            res = requests.get(uri, auth=(username, password or token), timeout=30)
-            license_obj = res.json()
-            if res.status_code != 200:
-                return False
-            return bool (license_obj["license"]["active"])
-        # pylint: disable=broad-exception-caught
-        except (RuntimeError, AssertionError, Exception):
-            return False
 
     def update_existing(self, page_id: str = None) -> int:
         """Updates an existing page by given page_id"""
@@ -224,12 +199,6 @@ class ConfluenceMD(atlassian.Confluence):
                         len(issues), key)
             return html
 
-        if not self.license and self.convert_jira:
-            logger.warning("To expand Jira issues, you must have „Secure Markdown for Confluence” installed (free for small business)")
-            logger.warning("Cloud: https://marketplace.atlassian.com/plugins/secure-markdown-for-confluence")
-            logger.warning("Server/data-center: https://dirtyagile.atlassian.net/wiki/x/AQACR")
-            return html
-
         for (replace, key) in issues:
             logger.debug("  - [%s] with html link", key)
             (summary, status, issuetypeurl) = self.__get_jira_issue(key)
@@ -244,6 +213,8 @@ class ConfluenceMD(atlassian.Confluence):
 
     def __get_jira_issue(self, key: str) -> tuple:
         try:
+            if self.jira is None:
+                self.jira = atlassian.Jira(url=self.jira_url, **self._jira_args)
             issue = self.jira.issue(key)
             summary = issue['fields']['summary']
             status = issue['fields']['status']['name']

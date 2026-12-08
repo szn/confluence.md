@@ -106,7 +106,7 @@ def __fix_code_blocks(html: str) -> str:
     @TODO temporary fix for https://github.com/szn/confluence.md/issues/12
     """
     opening_tags = r"<pre>(<span></span>)?<code>"
-    html = re.sub(opening_tags, "<code>", html, 0)
+    html = re.sub(opening_tags, "<code>", html, count=0)
     return html.replace("</code></pre>", "</code>")
 
 def __get_file_contents(file: str) -> str:

@@ -83,7 +83,7 @@ To create Atlassian API Token go to [api-tokens](https://id.atlassian.com/manage
 - `--add_info`              adds info panel **automatic content** do not edit on top of the page
 - `--add_label` `ADD_LABEL` adds label to page
 - `--convert_jira`          convert all Jira links to issue snippets (either short [KEY-ID] format or full URL)
-                            **note**: this options works only in Cloud instances with [Secure Markdown](https://marketplace.atlassian.com/plugins/secure-markdown-for-confluence) installed
+                            **note**: works out of the box on Cloud and Server/Data Center; no additional app or license is needed
 - `-v`, `--verbose`         verbose mode
 - `-q`, `--quiet`           quiet mode
 
@@ -125,3 +125,25 @@ new_page_id = conf_md.create_new("parent_id", "title")
 # update existing page with given page_id
 page_id = conf_md.update_existing("page_id")
 ```
+
+## How to run the tests?
+
+The test suite is an integration suite: it creates and deletes real pages in a Confluence
+instance. All pages it creates live under one parent page and child pages of that parent are
+deleted before each test - use a dedicated page, not a real space. Point it at any instance
+with `CONFLUENCE_USER`, `CONFLUENCE_TOKEN`, `CONFLUENCE_URL` and
+`CONFLUENCE_TESTS_PARENT_ID` (id of that parent page, default `1115881473`):
+
+```sh
+$ python3 -m venv .venv
+$ .venv/bin/pip install -r requirements.txt     # installs the package + test extras
+$ CONFLUENCE_USER=you@example.com CONFLUENCE_TOKEN=9a8dsadsh .venv/bin/pytest -v
+```
+
+The same values can be passed as `--user`, `--token`, `--url` and `--parent_id`.
+Without credentials the suite is reported as skipped; in CI (`CI` set) missing
+credentials fail the run.
+
+Run `pytest` from the repository root so it picks up `setup.cfg` (`[tool:pytest]` and
+`[options.extras_require]`). `-c` takes a path to a config file, so passing an import
+statement (`-c "import ..."`) just replaces the real configuration with nothing.
