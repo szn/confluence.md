@@ -129,10 +129,11 @@ page_id = conf_md.update_existing("page_id")
 ## How to run the tests?
 
 The test suite is an integration suite: it creates and deletes real pages in a Confluence
-instance. All pages it creates live under one parent page and child pages of that parent are
-deleted before each test - use a dedicated page, not a real space. Point it at any instance
-with `CONFLUENCE_USER`, `CONFLUENCE_TOKEN`, `CONFLUENCE_URL` and
-`CONFLUENCE_TESTS_PARENT_ID` (id of that parent page, default `1115881473`):
+instance. All test pages live under a container page, and child pages of that container are
+deleted before each test. By default the suite finds (or creates) a page titled `Pytests` in
+the space given by `CONFLUENCE_TESTS_SPACE` (default `AD`); set `CONFLUENCE_TESTS_PARENT_ID`
+to use an existing page as the container instead. Configure with
+`CONFLUENCE_USER`, `CONFLUENCE_TOKEN`, `CONFLUENCE_URL`:
 
 ```sh
 $ python3 -m venv .venv
@@ -140,7 +141,7 @@ $ .venv/bin/pip install -r requirements.txt     # installs the package + test ex
 $ CONFLUENCE_USER=you@example.com CONFLUENCE_TOKEN=9a8dsadsh .venv/bin/pytest -v
 ```
 
-The same values can be passed as `--user`, `--token`, `--url` and `--parent_id`.
+The same values can be passed as `--user`, `--token`, `--url`, `--space` and `--parent_id`.
 Without credentials the suite is reported as skipped; in CI (`CI` set) missing
 credentials fail the run.
 

@@ -11,7 +11,7 @@ import pytest
 # pylint: disable=missing-function-docstring
 
 DEFAULT_URL = "https://dirtyagile.atlassian.net/wiki/"
-DEFAULT_PARENT_ID = "1115881473"
+DEFAULT_SPACE = "AD"
 CREDENTIAL_OPTIONS = (("--user", "CONFLUENCE_USER"), ("--token", "CONFLUENCE_TOKEN"))
 
 
@@ -25,10 +25,14 @@ def pytest_addoption(parser):
     parser.addoption("--url", action="store",
             default=os.environ.get("CONFLUENCE_URL", DEFAULT_URL),
             help="Atlassian instance URL (default: $CONFLUENCE_URL)")
+    parser.addoption("--space", action="store",
+            default=os.environ.get("CONFLUENCE_TESTS_SPACE", DEFAULT_SPACE),
+            help="Space holding the test container page "
+                 "(default: $CONFLUENCE_TESTS_SPACE or AD)")
     parser.addoption("--parent_id", action="store",
-            default=os.environ.get("CONFLUENCE_TESTS_PARENT_ID", DEFAULT_PARENT_ID),
-            help="Page id the tests create and delete pages under "
-                 "(default: $CONFLUENCE_TESTS_PARENT_ID)")
+            default=os.environ.get("CONFLUENCE_TESTS_PARENT_ID"),
+            help="Container page id; when unset, `Pytests` is found or created "
+                 "in --space (default: $CONFLUENCE_TESTS_PARENT_ID)")
 
 
 def pytest_configure(config):
@@ -65,5 +69,11 @@ def url(request):
 
 
 @pytest.fixture(scope="class")
+def space(request):
+    return request.config.getoption("--space")
+
+
+@pytest.fixture(scope="class")
 def parent_id(request):
+    """Explicit container page id; None means the suite provisions one itself."""
     return request.config.getoption("--parent_id")
